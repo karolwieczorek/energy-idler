@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0df31d192706cec46a7532ac65c95c3d, type: 3}
   m_Name: AudioClipData
   m_EditorClassIdentifier: 
-  audioClips: []
-  pitchBase: 1
-  pitchVariation: 0
+  audioClips:
+  - {fileID: 8300000, guid: 527d679145cb1de44b890d08ba7560c8, type: 3}
+  pitchVariation: {x: 1, y: 1.8146979}
+  volumeVariation: {x: 1, y: 1}
