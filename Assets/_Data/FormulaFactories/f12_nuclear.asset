@@ -15,7 +15,7 @@ MonoBehaviour:
   factoryId: Nuclear
   factoryName: Nuclear
   startingLevel: 0
-  icon: {fileID: 21300000, guid: e0812cdbf77b72e49834343c253b75da, type: 3}
+  icon: {fileID: 21300000, guid: 2d2ea8d731e95644fa37878fed272624, type: 3}
   factoryType: 0
   maxLevel: 20
   baseCost: 100000000000

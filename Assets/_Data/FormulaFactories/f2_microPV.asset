@@ -15,7 +15,7 @@ MonoBehaviour:
   factoryId: microPV
   factoryName: Micro PV
   startingLevel: 0
-  icon: {fileID: 21300000, guid: 7ee30ff20817acf4cbf5517a3c7db0c3, type: 3}
+  icon: {fileID: 21300000, guid: e9f5611a6fa5f3142be46974190bcc35, type: 3}
   factoryType: 0
   maxLevel: 100
   baseCost: 1400
