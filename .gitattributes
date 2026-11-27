@@ -1,0 +1,2 @@
+# Keep third-party Unity packages out of GitHub language stats
+Assets/TextMesh?Pro/** linguist-vendored
