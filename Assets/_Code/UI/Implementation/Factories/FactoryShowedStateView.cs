@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using FattestInc.Economy.API;
 using FattestInc.Progression.API;
 using Hypnagogia.Utils;
@@ -21,6 +21,11 @@ namespace FattestInc.UI.Implementation.Factories {
         [SerializeField] Image iconImage;
         [SerializeField] TMP_Text progressLabel;
         [SerializeField] Image progressFill;
+        [Tooltip("{0} current, {1} required.")]
+        [SerializeField] string lifetimeEarnedFormat = "{0} / {1} lifetime energy";
+        [SerializeField] string perSecondFormat = "{0} / {1} per second";
+        [Tooltip("{0} current, {1} required, {2} factory name.")]
+        [SerializeField] string factoryLevelFormat = "{2} level {0} / {1}";
 
         [HInject] FactoriesReferencer factoriesReferencer;
         [HInject] UnlockingHelper unlockingHelper;
@@ -85,12 +90,12 @@ namespace FattestInc.UI.Implementation.Factories {
             var required = NumbersFormattingUtil.FormatNumber((ulong)progress.Required);
             switch (progress.Kind) {
                 case UnlockProgressKind.LifetimeEarned:
-                    return $"{current} / {required} lifetime energy";
+                    return string.Format(lifetimeEarnedFormat, current, required);
                 case UnlockProgressKind.PerSecond:
-                    return $"{current} / {required} per second";
+                    return string.Format(perSecondFormat, current, required);
                 case UnlockProgressKind.FactoryLevel:
                     var factory = factoriesReferencer.Factories.FirstOrDefault(x => x.FactoryId == progress.FactoryId);
-                    return $"{factory?.FactoryName ?? progress.FactoryId} level {current} / {required}";
+                    return string.Format(factoryLevelFormat, current, required, factory?.FactoryName ?? progress.FactoryId);
                 default:
                     return "";
             }

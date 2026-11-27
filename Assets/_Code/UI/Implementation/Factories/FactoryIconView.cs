@@ -18,6 +18,8 @@ namespace FattestInc.UI.Implementation.Factories {
         Color? amountColor;
 
         public void SetPreview(bool isPreview, Color previewColor) {
+            if (amountLabel == null)
+                return;
             amountColor ??= amountLabel.color;
             amountLabel.color = isPreview ? previewColor : amountColor.Value;
         }
@@ -27,6 +29,8 @@ namespace FattestInc.UI.Implementation.Factories {
         }
 
         public void SetAmount(int factoryLevel) {
+            if (amountPanel == null || amountLabel == null)
+                return;
             amountPanel.sizeDelta = rebuildSizeDelta;
             amountLabel.text = $"{factoryLevel}";
             amountLabel.ForceMeshUpdate();

@@ -44,8 +44,11 @@ namespace FattestInc.UI.Implementation.Factories {
         [SerializeField] string notBuiltText = "";
         [Tooltip("{0} is the formatted cost.")]
         [SerializeField] string costFormat = "Cost: {0}";
-        [Tooltip("{0} is the amount bought.")]
+        [Tooltip("{0} is the amount bought, {1} the current level.")]
         [SerializeField] string buyFormat = "Buy {0}";
+        [Tooltip("Used instead of buyFormat when buying more than one level. Empty uses buyFormat.")]
+        [SerializeField] string buyMultipleFormat = "";
+        [Tooltip("{1} is the current level.")]
         [SerializeField] string maxText = "";
         [Tooltip("Preview colour of the level badge (it sits on a dark background).")]
         [SerializeField] Color badgePreviewColor = new(0.22745098f, 0.9137255f, 0f, 1f);
@@ -213,7 +216,7 @@ namespace FattestInc.UI.Implementation.Factories {
             if (!hasNextLevel) {
                 factoryUpgradeButtonView.ApplyMax();
                 if (!string.IsNullOrEmpty(maxText))
-                    nextLevelValueDifferenceLabel.text = maxText;
+                    nextLevelValueDifferenceLabel.text = string.Format(maxText, 0, Factory.Level);
                 return;
             }
 
@@ -229,7 +232,8 @@ namespace FattestInc.UI.Implementation.Factories {
             }
 
             costLabel.text = string.Format(costFormat, NumbersFormattingUtil.FormatNumber(price));
-            nextLevelValueDifferenceLabel.text = string.Format(buyFormat, amount);
+            var format = amount > 1 && !string.IsNullOrEmpty(buyMultipleFormat) ? buyMultipleFormat : buyFormat;
+            nextLevelValueDifferenceLabel.text = string.Format(format, amount, Factory.Level);
         }
 
         string FormatValue(int level) {
