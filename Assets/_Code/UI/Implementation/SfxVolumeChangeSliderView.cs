@@ -9,6 +9,8 @@ namespace FattestInc.UI.Implementation {
         [HInject] AudioSettingsDataStore audioSettingsDataStore;
         [SerializeField] TextMeshProUGUI label;
         [SerializeField] Slider slider;
+        [Tooltip("{0} is the volume in percent.")]
+        [SerializeField] string labelFormat = "{0}";
 
         void Start() {
             audioSettingsDataStore.SfxVolume.Bind(OnValueChanged);
@@ -30,7 +32,7 @@ namespace FattestInc.UI.Implementation {
 
         void OnValueChanged(float value) {
             if (label != null)
-                label.text = Mathf.RoundToInt(value * 100).ToString();
+                label.text = string.Format(labelFormat, Mathf.RoundToInt(value * 100));
         }
 
         void ChangeVolume(float value) {
