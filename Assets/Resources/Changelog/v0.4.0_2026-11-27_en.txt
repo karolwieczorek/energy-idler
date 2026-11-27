@@ -1,0 +1,11 @@
+• Brand new look: the whole screen is redesigned, with clickers on the left, generators in the middle and your progress on the right
+• New icons for every generator, and Gas finally has its own
+• Pick how many to buy with one tap: x1, x10, x100 or Max
+• Generators you can't afford yet show how long until you can
+• The next locked generator shows how close you are to unlocking it
+• Powering progress fills from your last goal, and the full ladder from Phone to Globe is always visible
+• Achievements show your progress toward unlocking them
+• Unlocked achievements pop up under the trophy button
+• Redesigned Options, Achievements and What's new windows
+• Restarting the game now asks for confirmation first
+• Your progress from 0.3.0 carries over
