@@ -6,58 +6,63 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace FattestInc.UI.Implementation {
+    // One row of the "Powering" ladder: reached, the next target, or still in the future.
     public class ProgressionLevelView : MonoBehaviour {
-        [SerializeField] Image currentBackground;
+        [SerializeField] Image background;
+        [SerializeField] GameObject targetOutline;
         [SerializeField] Image icon;
         [SerializeField] TMP_Text label;
-        [SerializeField] CanvasGroup canvasGroup;
-        [SerializeField] RectTransform rectTransform;
-        [SerializeField] GameObject progressBarContent;
-        [SerializeField] Image progressBarFillImage;
-        [SerializeField] TMP_Text progressBarAmountLabel;
-        
-        [SerializeField] float futureAlpha = 0.5f;
-        [SerializeField] float standardHeight = 110;
-        [SerializeField] float currentHeight = 150;
+        [SerializeField] GameObject reachedCheck;
+        [SerializeField] TMP_Text requirementLabel;
+        [Tooltip("{0} is the formatted income threshold.")]
+        [SerializeField] string requirementFormat = "{0}/s";
+
+        [SerializeField] Data reached;
+        [SerializeField] Data target;
+        [SerializeField] Data future;
 
         ProgressionLevelsData.LevelData levelData;
 
         public ulong Value => levelData?.value ?? 0;
+        public ProgressionLevelsData.LevelData LevelData => levelData;
 
         public void Init(ProgressionLevelsData.LevelData levelData) {
             this.levelData = levelData;
             icon.sprite = levelData.sprite;
             label.text = levelData.name;
+            requirementLabel.text = string.Format(requirementFormat, NumbersFormattingUtil.FormatNumber(levelData.value));
         }
 
         [Button]
         public void SetCompleted() {
-            canvasGroup.alpha = 1f;
-            currentBackground.enabled = false;
-            rectTransform.SetHeight(standardHeight);
-            progressBarContent.SetActive(false);
+            Apply(reached, isTarget: false, isReached: true);
         }
 
         [Button]
         public void SetCurrent() {
-            canvasGroup.alpha = 1f;
-            currentBackground.enabled = true;
-            rectTransform.SetHeight(currentHeight);
-            progressBarContent.SetActive(true);
-            
-        }
-
-        public void UpdateAmount(float currentAmount) {
-            progressBarFillImage.fillAmount = currentAmount / Value;
-            progressBarAmountLabel.text = $"{NumbersFormattingUtil.FormatNumber((ulong)currentAmount)} / {NumbersFormattingUtil.FormatNumber(Value)}";
+            Apply(target, isTarget: true, isReached: false);
         }
 
         [Button]
         public void SetFuture() {
-            canvasGroup.alpha = futureAlpha;
-            currentBackground.enabled = false;
-            rectTransform.SetHeight(standardHeight);
-            progressBarContent.SetActive(false);
+            Apply(future, isTarget: false, isReached: false);
+        }
+
+        void Apply(Data data, bool isTarget, bool isReached) {
+            background.color = data.backgroundColor;
+            label.color = data.textColor;
+            requirementLabel.color = data.textColor;
+            icon.color = new Color(1f, 1f, 1f, data.iconAlpha);
+            targetOutline.SetActive(isTarget);
+            reachedCheck.SetActive(isReached);
+            requirementLabel.gameObject.SetActive(!isReached);
+        }
+
+        [System.Serializable]
+        public class Data {
+            public Color backgroundColor;
+            public Color textColor = Color.white;
+            [Range(0, 1)] public float iconAlpha = 1f;
         }
     }
 }
