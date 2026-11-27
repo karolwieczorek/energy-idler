@@ -6,6 +6,8 @@ using UnityEngine;
 namespace FattestInc.UI.Implementation {
     public class TotalPerSecondView : MonoBehaviour {
         [SerializeField] TMP_Text label;
+        [Tooltip("{0} is the formatted income.")]
+        [SerializeField] string format = "{0}/sec";
         [HInject] EconomyDataStore economyDataStore;
 
         void OnEnable() {
@@ -22,9 +24,9 @@ namespace FattestInc.UI.Implementation {
             if (amountPerSecond < 1000) {
                 var decimalAmount = amountPerSecond % 1;
                 var numberToDraw = decimalAmount > 0 ? $"{amountPerSecond:F1}" : $"{amountPerSecond}";
-                label.text = $"{numberToDraw}/sec";
+                label.text = string.Format(format, numberToDraw);
             } else {
-                label.text = $"{NumbersFormattingUtil.FormatNumber((ulong)amountPerSecond)}/sec";
+                label.text = string.Format(format, NumbersFormattingUtil.FormatNumber((ulong)amountPerSecond));
             }
         }
     }

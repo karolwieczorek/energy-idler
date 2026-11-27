@@ -9,6 +9,9 @@ namespace FattestInc.UI.Implementation {
         [HInject] AudioSettingsDataStore audioSettingsDataStore;
         [SerializeField] TextMeshProUGUI label;
         [SerializeField] Toggle toggle;
+        [Tooltip("Optional icons swapped by the mute state.")]
+        [SerializeField] GameObject unmutedIcon;
+        [SerializeField] GameObject mutedIcon;
 
         void Start() {
             audioSettingsDataStore.IsMuted.Bind(OnValueChanged);
@@ -29,8 +32,10 @@ namespace FattestInc.UI.Implementation {
         }
 
         void OnValueChanged(bool isMuted) {
-            // if (label != null)
-            //     label.text = Mathf.RoundToInt(value * 100).ToString();
+            if (unmutedIcon != null)
+                unmutedIcon.SetActive(!isMuted);
+            if (mutedIcon != null)
+                mutedIcon.SetActive(isMuted);
         }
 
         void MutedValueChanged(bool isMuted) {
