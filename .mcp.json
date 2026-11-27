@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "image-gen": {
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "Tools/start-image-gen-mcp.ps1"]
+    }
+  }
+}

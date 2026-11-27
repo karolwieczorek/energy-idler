@@ -109,3 +109,8 @@ crashlytics-build.properties
 
 # NuGet for Unity (minimal)
 /[Aa]ssets/Packages/
+
+# Per-project secrets (OpenRouter key for the image-gen MCP); see .env.example
+.env
+# Generated images land here before being moved into Assets
+/[Ss]cratch/
