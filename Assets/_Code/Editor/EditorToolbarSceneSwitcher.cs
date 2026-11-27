@@ -1,61 +1,47 @@
 ﻿using System.Linq;
 using FattestInc.Utils;
-using FattestInc.Utils.GUIHelpers;
 using UnityEditor;
+using UnityEditor.Toolbars;
 using UnityEngine;
-using UnityToolbarExtender;
 
 namespace FattestInc {
     [InitializeOnLoad]
     internal static class EditorToolbarSceneSwitcher {
+        const string PlayFirstScenePath = "Energy Idler/Play First Scene";
+        const string BuildScenesPath = "Energy Idler/Build Scenes";
+
         static EditorToolbarSceneSwitcher() {
-            ToolbarExtender.RightToolbarGUI.Add(OnRightToolbarGUI);
-            ToolbarExtender.LeftToolbarGUI.Add(OnLeftToolbarGUI);
+            EditorApplication.playModeStateChanged += _ => {
+                MainToolbar.Refresh(PlayFirstScenePath);
+                MainToolbar.Refresh(BuildScenesPath);
+            };
         }
 
-        static void OnLeftToolbarGUI() {
-            using (new GUIEnabled(EditorApplication.isPlaying == false)) {
-                GUILayout.FlexibleSpace();
-                ShowPlayButton();
-            }
+        [MainToolbarElement(PlayFirstScenePath, defaultDockPosition = MainToolbarDockPosition.Middle)]
+        static MainToolbarElement CreatePlayButton() {
+            var icon = EditorGUIUtility.IconContent("PlayButton").image as Texture2D;
+            var content = new MainToolbarContent(icon, "Start First scene");
+            return new MainToolbarButton(content, EditorScenesUtils.StartFirstScene) {
+                enabled = EditorApplication.isPlaying == false
+            };
         }
 
-        static void OnRightToolbarGUI() {
-            using (new GUIEnabled(EditorApplication.isPlaying == false)) {
-                ShowMenu();
-                GUILayout.FlexibleSpace();
-            }
+        [MainToolbarElement(BuildScenesPath, defaultDockPosition = MainToolbarDockPosition.Middle)]
+        static MainToolbarElement CreateScenesDropdown() {
+            var content = new MainToolbarContent("Build Scenes", "Open a scene from Build Settings");
+            return new MainToolbarDropdown(content, ShowScenesMenu) {
+                enabled = EditorApplication.isPlaying == false
+            };
         }
 
-        static void ShowPlayButton() {
-            var tex = EditorGUIUtility.IconContent(@"PlayButton").image;
-
-            using (new GUIColor(new Color(0.34f, 1f, 0.64f))) {
-                var content = new GUIContent(tex, "Start First scene");
-                var guiStyle = ToolbarStyles.Command;
-
-                var rect = ToolbarStyles.GetThickArea(GUILayoutUtility.GetRect(content, guiStyle));
-                if (GUI.Button(rect, content, guiStyle)) {
-                    EditorScenesUtils.StartFirstScene();
-                }
+        static void ShowScenesMenu(Rect dropdownRect) {
+            var menu = new GenericMenu();
+            foreach (var scene in EditorBuildSettings.scenes) {
+                bool isLoaded = EditorScenesUtils.IsSceneLoaded(scene.path);
+                menu.AddItem(new GUIContent(GetNameFromScenePath(scene.path)), isLoaded, StartScene, scene.path);
             }
-        }
 
-        static void ShowMenu() {
-            var content = new GUIContent("Build Scenes ");
-            var guiStyle = ToolbarStyles.DropDown;
-            var rect = ToolbarStyles.GetThickArea(GUILayoutUtility.GetRect(content, guiStyle));
-
-            if (GUI.Button(rect, content, guiStyle)) {
-                GenericMenu menu = new GenericMenu();
-
-                foreach (var scene in EditorBuildSettings.scenes) {
-                    bool isLoaded = EditorScenesUtils.IsSceneLoaded(scene.path);
-                    menu.AddItem(new GUIContent(GetNameFromScenePath(scene.path)), isLoaded, StartScene, scene.path);
-                }
-
-                menu.ShowAsContext();
-            }
+            menu.DropDown(dropdownRect);
         }
 
         static void StartScene(object pathText) {

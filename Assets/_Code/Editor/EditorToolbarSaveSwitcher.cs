@@ -1,10 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using FattestInc.Utils.GUIHelpers;
 using Hypnagogia.Utils;
 using UnityEditor;
+using UnityEditor.Toolbars;
 using UnityEngine;
-using UnityToolbarExtender;
 using Zenject;
 
 namespace FattestInc {
@@ -13,38 +12,32 @@ namespace FattestInc {
         const string EditorSavesKey = "EditorSaves";
         static Dictionary<string, string> editorSaves = new();
 
+        const string CreateSavePath = "Energy Idler/Create Editor Save";
+        const string SavesPath = "Energy Idler/Editor Saves";
+
         static EditorToolbarSaveSwitcher() {
-            ToolbarExtender.RightToolbarGUI.Add(OnRightToolbarGUI);
             LoadEditorSaves();
+            EditorApplication.playModeStateChanged += _ => {
+                MainToolbar.Refresh(CreateSavePath);
+                MainToolbar.Refresh(SavesPath);
+            };
         }
 
-        static void OnRightToolbarGUI() {
-            using (new GUIEnabled(EditorApplication.isPlaying)) {
-                ShowSaveButton();
-                ShowLoadDropdown();
-                GUILayout.FlexibleSpace();
-            }
+        [MainToolbarElement(CreateSavePath, defaultDockPosition = MainToolbarDockPosition.Middle)]
+        static MainToolbarElement CreateSaveButton() {
+            var icon = EditorGUIUtility.IconContent("SaveAs").image as Texture2D;
+            var content = new MainToolbarContent(icon, "Create New Editor Save (Play Mode only)");
+            return new MainToolbarButton(content, CreateNewSave) {
+                enabled = EditorApplication.isPlaying
+            };
         }
 
-        static void ShowSaveButton() {
-            var tex = EditorGUIUtility.IconContent(@"SaveAs").image;
-            using (new GUIColor(new Color(0.34f, 1f, 0.64f))) {
-                var content = new GUIContent(tex, "Create New Editor Save");
-                var guiStyle = ToolbarStyles.Command;
-                var rect = ToolbarStyles.GetThickArea(GUILayoutUtility.GetRect(content, guiStyle));
-                if (GUI.Button(rect, content, guiStyle)) {
-                    CreateNewSave();
-                }
-            }
-        }
-
-        static void ShowLoadDropdown() {
-            var content = new GUIContent("Saves ");
-            var guiStyle = ToolbarStyles.DropDown;
-            var rect = ToolbarStyles.GetThickArea(GUILayoutUtility.GetRect(content, guiStyle));
-            if (GUI.Button(rect, content, guiStyle)) {
-                ShowSavesMenu();
-            }
+        [MainToolbarElement(SavesPath, defaultDockPosition = MainToolbarDockPosition.Middle)]
+        static MainToolbarElement CreateSavesDropdown() {
+            var content = new MainToolbarContent("Saves", "Load or delete Editor saves (Play Mode only)");
+            return new MainToolbarDropdown(content, ShowSavesMenu) {
+                enabled = EditorApplication.isPlaying
+            };
         }
 
         static void CreateNewSave() {
@@ -66,14 +59,17 @@ namespace FattestInc {
             Debug.Log("Editor Save Created: " + saveName);
         }
 
-        static void ShowSavesMenu() {
+        static void ShowSavesMenu(Rect dropdownRect) {
             var menu = new GenericMenu();
+            if (editorSaves.Count == 0)
+                menu.AddDisabledItem(new GUIContent("No editor saves yet"));
+
             foreach (var save in editorSaves) {
                 menu.AddItem(new GUIContent(save.Key + "/Load"), false, LoadSave, save.Key);
                 menu.AddItem(new GUIContent(save.Key + "/Delete"), false, DeleteSave, save.Key);
             }
 
-            menu.ShowAsContext();
+            menu.DropDown(dropdownRect);
         }
 
         static void LoadSave(object saveName) {

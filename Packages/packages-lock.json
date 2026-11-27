@@ -35,13 +35,6 @@
       "dependencies": {},
       "url": "https://package.openupm.com"
     },
-    "com.marijnzwemmer.unity-toolbar-extender": {
-      "version": "1.4.2",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {},
-      "url": "https://package.openupm.com"
-    },
     "com.monitor1394.xcharts": {
       "version": "https://github.com/XCharts-Team/XCharts.git#e40f02d45cd46d1b7e4ccbd18966fdc3afc5be86",
       "depth": 0,

@@ -4,7 +4,6 @@
     "com.cysharp.unitask": "2.5.10",
     "com.eflatun.scenereference": "https://github.com/starikcetin/Eflatun.SceneReference.git#3.1.1",
     "com.github-glitchenzo.nugetforunity": "4.3.0",
-    "com.marijnzwemmer.unity-toolbar-extender": "1.4.2",
     "com.monitor1394.xcharts": "https://github.com/XCharts-Team/XCharts.git#e40f02d45cd46d1b7e4ccbd18966fdc3afc5be86",
     "com.monitor1394.xcharts.daemon": "https://github.com/XCharts-Team/XCharts-Daemon.git",
     "com.svermeulen.extenject": "https://github.com/karolwieczorek/Extenject.git?path=UnityProject/Assets/Plugins/Zenject/Source",
@@ -61,7 +60,6 @@
       "url": "https://package.openupm.com",
       "scopes": [
         "com.cysharp.unitask",
-        "com.marijnzwemmer.unity-toolbar-extender",
         "com.github-glitchenzo.nugetforunity",
         "com.unity.uiextensions"
       ]
