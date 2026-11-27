@@ -25,7 +25,7 @@ unity command test run --mode EditMode --filter FattestInc.Tests.BuyMultipleTest
 
 ## Tests
 
-EditMode NUnit tests live in `Assets/_Code/Editor/Tests` (namespace `FattestInc.Tests`) and mainly cover factory cost/value/duration curves and multi-buy math. Mocks use **Moq**, installed through NuGetForUnity (`Assets/packages.config`, restored into `Assets/Packages/`). If NuGet hasn't restored yet after a fresh clone or upgrade, the tests fail to compile on `using Moq`.
+EditMode NUnit tests live in `Assets/_Code/Editor/Tests` (namespace `FattestInc.Tests`) and mainly cover factory cost/value/duration curves and multi-buy math. `Tools/run-unity-tests.ps1 [-Mode EditMode|PlayMode] [-Filter <full name>]` recompiles through the running Editor, stops on compile errors, runs the tests and prints totals and failures (exit 1 on any failure). Mocks use **Moq**, installed through NuGetForUnity (`Assets/packages.config`, restored into `Assets/Packages/`). If NuGet hasn't restored yet after a fresh clone or upgrade, the tests fail to compile on `using Moq`.
 
 ## Architecture
 
