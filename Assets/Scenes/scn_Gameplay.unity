@@ -2061,6 +2061,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FattestInc.Achievements.Implementation.AchievementsCountView
   label: {fileID: 608213119}
+  toastAnchor: {fileID: 999721334}
+  pulseGraphic: {fileID: 1924922188}
+  pulseColor: {r: 0.941, g: 0.651, b: 0.251, a: 1}
+  pulseDuration: 1.2
 --- !u!114 &608213119
 MonoBehaviour:
   m_ObjectHideFlags: 0
