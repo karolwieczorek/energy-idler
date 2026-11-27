@@ -44,6 +44,12 @@ namespace FattestInc.Progression.API {
             return AreAllConditionsMet(unlockingData);
         }
 
+        public UnlockProgress GetUnlockProgress(string factoryId) {
+            getFactoryLevel ??= GetFactoryLevel;
+            return UnlockConditions.GetProgress(GetUnlockingData(factoryId), economyDataStore.TotalEarned.Value,
+                economyDataStore.CurrentAmountPerSecond.Value, getFactoryLevel);
+        }
+
         bool AreAllConditionsMet(UnlockingFactoriesData.UnlockingData unlockingData) {
             getFactoryLevel ??= GetFactoryLevel;
             return UnlockConditions.AreMet(unlockingData, economyDataStore.TotalEarned.Value,

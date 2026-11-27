@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FattestInc.Economy.API;
@@ -35,6 +35,21 @@ namespace FattestInc.UI.Implementation.Factories {
         [Tooltip("Optional separate '+' in front of the value, coloured together with it.")]
         [SerializeField] TMP_Text valuePrefixLabel;
 
+        [Header("Formatting")]
+        [Tooltip("Show output per second instead of per tick.")]
+        [SerializeField] bool showValuePerSecond;
+        [Tooltip("{0} is the formatted output.")]
+        [SerializeField] string valueFormat = "{0}";
+        [Tooltip("Shown instead of the output while the factory is level 0. Empty keeps the output.")]
+        [SerializeField] string notBuiltText = "";
+        [Tooltip("{0} is the formatted cost.")]
+        [SerializeField] string costFormat = "Cost: {0}";
+        [Tooltip("{0} is the amount bought.")]
+        [SerializeField] string buyFormat = "Buy {0}";
+        [SerializeField] string maxText = "";
+        [Tooltip("Preview colour of the level badge (it sits on a dark background).")]
+        [SerializeField] Color badgePreviewColor = new(0.22745098f, 0.9137255f, 0f, 1f);
+
         // Cached on first Refresh, before any preview colour is applied.
         Color? valueLabelColor;
         Color? valuePrefixLabelColor;
@@ -67,7 +82,8 @@ namespace FattestInc.UI.Implementation.Factories {
 
         void OnEnable() {
             button.onClick.AddListener(BuyUpgrade);
-            clickerButton.onClick.AddListener(ClickerButtonClick);
+            if (clickerButton != null)
+                clickerButton.onClick.AddListener(ClickerButtonClick);
             factoryUpgradeButtonView.PointerEnter += Refresh;
             factoryUpgradeButtonView.PointerExit += Refresh;
             buyMultipleDataStore.BuyMultipleUpdated += OnBuyMultipleUpdated;
@@ -85,7 +101,8 @@ namespace FattestInc.UI.Implementation.Factories {
 
         void OnDisable() {
             button.onClick.RemoveListener(BuyUpgrade);
-            clickerButton.onClick.RemoveListener(ClickerButtonClick);
+            if (clickerButton != null)
+                clickerButton.onClick.RemoveListener(ClickerButtonClick);
             factoryUpgradeButtonView.PointerEnter -= Refresh;
             factoryUpgradeButtonView.PointerExit -= Refresh;
             buyMultipleDataStore.BuyMultipleUpdated -= OnBuyMultipleUpdated;
@@ -127,7 +144,7 @@ namespace FattestInc.UI.Implementation.Factories {
             }
         }
 
-        void ClickerButtonClick() {
+        public void ClickerButtonClick() {
             economyDataStore.AddCurrency(factoryLevelsData.GetValueForLevel(Factory.Level));
         }
 
@@ -135,19 +152,23 @@ namespace FattestInc.UI.Implementation.Factories {
             if (Factory == null)
                 return;
 
-            progressBar.fillAmount = Factory.Progress;
+            if (progressBar != null)
+                progressBar.fillAmount = Factory.Level > 0 ? Factory.Progress : 0f;
         }
 
         public void Init(IFactoryData factoryLevelsData) {
             factoryIconView.SetIcon(factoryLevelsData.Icon);
+            factoryShowedStateView.Init(factoryLevelsData);
             FactoryId = factoryLevelsData.FactoryId;
             nameLabel.text = factoryLevelsData.FactoryName;
             this.economyDataStore = economyDataStore;
             this.Factory = economyDataStore.GetOrInitFactory(factoryLevelsData);
             this.factoryLevelsData = factoryLevelsData;
             // factory type idle 
-            idleContainer.gameObject.SetActive(factoryLevelsData.FactoryType == FactoryType.Idle);
-            clickerContainer.gameObject.SetActive(factoryLevelsData.FactoryType == FactoryType.Clicker);
+            if (idleContainer != null)
+                idleContainer.SetActive(factoryLevelsData.FactoryType == FactoryType.Idle);
+            if (clickerContainer != null)
+                clickerContainer.SetActive(factoryLevelsData.FactoryType == FactoryType.Clicker);
             if (economyDataStore != null) {
                 // OnEnable may already have subscribed; avoid refreshing twice per change.
                 economyDataStore.CurrentTotalAmount.Changed -= Refresh;
@@ -162,44 +183,59 @@ namespace FattestInc.UI.Implementation.Factories {
         void Refresh() {
             var hasNextLevel = factoryLevelsData.HasNextLevel(Factory.Level);
             var isPreview = factoryUpgradeButtonView.IsHovered && hasNextLevel;
+            var shownLevel = Factory.Level;
             if (isPreview) {
-                buyMultipleHelper.GetAmountForMultiBuy(factoryLevelsData, Factory.Level, out var amount, out var price);
-                valueLabel.text = NumbersFormattingUtil.FormatNumber(factoryLevelsData.GetValueForLevel(Factory.Level + amount));
-                clickerButtonLabel.text = $"+{factoryLevelsData.GetValueForLevel(Factory.Level + amount)}";
-                factoryIconView.SetAmount(Factory.Level + amount);
+                buyMultipleHelper.GetAmountForMultiBuy(factoryLevelsData, Factory.Level, out var previewAmount, out _);
+                shownLevel += previewAmount;
             }
-            else {
-                valueLabel.text = NumbersFormattingUtil.FormatNumber(factoryLevelsData.GetValueForLevel(Factory.Level));
-                clickerButtonLabel.text = $"+{factoryLevelsData.GetValueForLevel(Factory.Level)}";
-                factoryIconView.SetAmount(Factory.Level);
-            }
+
+            valueLabel.text = shownLevel <= 0 && !string.IsNullOrEmpty(notBuiltText)
+                ? notBuiltText
+                : string.Format(valueFormat, FormatValue(shownLevel));
+            if (clickerButtonLabel != null)
+                clickerButtonLabel.text = $"+{FormatValue(shownLevel)}";
+            factoryIconView.SetAmount(shownLevel);
+
             // Values after the purchase are shown in the preview colour so they don't read as current values.
             valueLabelColor ??= valueLabel.color;
-            clickerButtonLabelColor ??= clickerButtonLabel.color;
             valueLabel.color = isPreview ? previewColor : valueLabelColor.Value;
-            clickerButtonLabel.color = isPreview ? previewColor : clickerButtonLabelColor.Value;
+            if (clickerButtonLabel != null) {
+                clickerButtonLabelColor ??= clickerButtonLabel.color;
+                clickerButtonLabel.color = isPreview ? previewColor : clickerButtonLabelColor.Value;
+            }
             if (valuePrefixLabel != null) {
                 valuePrefixLabelColor ??= valuePrefixLabel.color;
                 valuePrefixLabel.color = isPreview ? previewColor : valuePrefixLabelColor.Value;
             }
-            factoryIconView.SetPreview(isPreview, previewColor);
+            factoryIconView.SetPreview(isPreview, badgePreviewColor);
+            factoryUpgradeButtonView.SetPreview(isPreview);
 
             if (!hasNextLevel) {
                 factoryUpgradeButtonView.ApplyMax();
+                if (!string.IsNullOrEmpty(maxText))
+                    nextLevelValueDifferenceLabel.text = maxText;
+                return;
+            }
+
+            buyMultipleHelper.GetAmountForMultiBuy(factoryLevelsData, Factory.Level, out var amount, out var price);
+            if (economyDataStore.HasEnoughMoney(price)) {
+                factoryUpgradeButtonView.ApplyAvailable();
             }
             else {
-                buyMultipleHelper.GetAmountForMultiBuy(factoryLevelsData, Factory.Level, out var amount, out var price);
-
-                var costAmount = price;
-                bool canAffort = economyDataStore.HasEnoughMoney(costAmount);
-                if (canAffort)
-                    factoryUpgradeButtonView.ApplyAvailable();
-                else 
-                    factoryUpgradeButtonView.ApplyUnavailable();
-                
-                costLabel.text = $"Cost: {NumbersFormattingUtil.FormatNumber(costAmount)}";
-                nextLevelValueDifferenceLabel.text = $"Buy {amount}";
+                factoryUpgradeButtonView.ApplyUnavailable();
+                var seconds = FactoryCardMath.GetSecondsToAfford(price, economyDataStore.CurrentTotalAmount.Value,
+                    economyDataStore.CurrentAmountPerSecond.Value);
+                factoryUpgradeButtonView.SetTimeToAfford(FactoryCardMath.FormatTimeToAfford(seconds));
             }
+
+            costLabel.text = string.Format(costFormat, NumbersFormattingUtil.FormatNumber(price));
+            nextLevelValueDifferenceLabel.text = string.Format(buyFormat, amount);
+        }
+
+        string FormatValue(int level) {
+            return showValuePerSecond
+                ? FactoryCardMath.FormatPerSecond(FactoryCardMath.GetValuePerSecond(factoryLevelsData, level))
+                : NumbersFormattingUtil.FormatNumber(factoryLevelsData.GetValueForLevel(level));
         }
 
         public void RefreshUnlockedState() {
@@ -249,7 +285,7 @@ namespace FattestInc.UI.Implementation.Factories {
                 await UniTask.WaitForSeconds(0.1f, cancellationToken: cancellationToken);
                 if (cancellationToken.IsCancellationRequested)
                     return;
-                if (Factory != null) {
+                if (Factory != null && timeLeftA != null && timeLeftB != null) {
                     if (Factory.Duration > 10) {
                         var timeSpan = TimeSpan.FromSeconds(Factory.TimeLeft);
                         var timeLabel = $"{timeSpan.TotalMinutes:0}:{timeSpan.Seconds}";
