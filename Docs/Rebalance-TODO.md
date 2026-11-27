@@ -51,11 +51,13 @@ Work through them top to bottom, ticking them off.
 
 ## 4. UI polish (prefab work)
 
-- [ ] **Locked factory card.** The requirement label shows "7.9K earned", but the box (`FactoryShowedStateView.requiredAmountPerSecond`)
+- [x] **Locked factory card.** The requirement label shows "7.9K earned", but the box (`FactoryShowedStateView.requiredAmountPerSecond`)
   was sized for short "X/s" text, so it wraps under the icon. Widen it or restyle it. Consider showing progress
   ("4.4K / 7.9K earned").
-- [ ] **Progression panel.** The bar fills from 0 rather than from the previous tier's value, so each new tier starts partly
+  *Done on `feature/new-layout`: the locked card shows "earned / required lifetime energy" and a progress bar.*
+- [x] **Progression panel.** The bar fills from 0 rather than from the previous tier's value, so each new tier starts partly
   full. Consider filling from the previous tier, or on a log scale.
+  *Done on `feature/new-layout`: the Powering column fills on a log scale from the previous tier (`ProgressionMath`).*
 
 ## 5. Release
 
