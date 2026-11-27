@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +8,11 @@ namespace FattestInc.UI.Implementation.Factories {
         [SerializeField] RectTransform amountPanel;
         [SerializeField] TMP_Text amountLabel;
         [SerializeField] Vector2 rebuildSizeDelta;
+        [Tooltip("Added around the level text, e.g. for a pill-shaped badge.")]
+        [SerializeField] Vector2 amountPadding;
+        [SerializeField] float amountMinWidth;
+        [Tooltip("Fixed badge height; 0 follows the text.")]
+        [SerializeField] float amountFixedHeight;
 
         // Cached on first use (Awake doesn't run while a parent is inactive).
         Color? amountColor;
@@ -26,7 +31,8 @@ namespace FattestInc.UI.Implementation.Factories {
             amountLabel.text = $"{factoryLevel}";
             amountLabel.ForceMeshUpdate();
             Vector2 preferred = amountLabel.GetPreferredValues();
-            amountPanel.sizeDelta = preferred;
+            amountPanel.sizeDelta = new Vector2(Mathf.Max(preferred.x + amountPadding.x, amountMinWidth),
+                amountFixedHeight > 0 ? amountFixedHeight : preferred.y + amountPadding.y);
         }
     }
 }
