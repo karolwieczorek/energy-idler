@@ -77,6 +77,7 @@ WebGL builds and itch.io uploads run from the Editor menu defined in `Assets/_Co
 
 - Stay on Unity 6000.3 LTS. Unity 6000.6 broke both XCharts (an `EntityId`→`int` conversion became an error) and `com.unity.uiextensions` 3.0.0 (new `ILayoutElement.maxWidth/maxHeight` members).
 - XCharts is pinned to a git commit in `Packages/manifest.json`. Keep the `dUI_TextMeshPro` scripting define **off**: TMP is built into uGUI in Unity 6 and the XCharts asmdef has no TMP reference, so enabling the define breaks compilation. The charts use legacy uGUI text.
+- The WebGL scripting defines include `URP_COMPATIBILITY_MODE`. The `DualKawaseBlur*` render passes use the old `Execute` API (no `RecordRenderGraph`), so URP runs in Compatibility Mode; without the define Unity 6000.3 fails the build in preprocess ("Compatibility Mode is enabled in Project Settings…"). Remove it only after porting the blur to Render Graph.
 - `.sln`, `.slnx`, `.csproj` and `.vscode/` are generated/ignored.
 
 ## Code style
