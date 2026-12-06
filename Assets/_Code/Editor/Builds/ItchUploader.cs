@@ -2,8 +2,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Hypnagogia.Utils;
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 
 namespace FattestInc.Builds {
     public static class ItchUploader {
@@ -13,11 +15,11 @@ namespace FattestInc.Builds {
         public static void BuildDevBuild() {
             Build(ItchConsts.BuildPathDev, BuildOptions.Development);
         }
-        
+
         [MenuItem(ItchConsts.ItchMenuBase + "Build Development And Run")]
         public static void BuildAndRunDevBuild() {
-            BuildDevBuild();
-            WebGLPythonServer.LaunchLastWebGLBuild();
+            if (Build(ItchConsts.BuildPathDev, BuildOptions.Development))
+                WebGLPythonServer.LaunchLastWebGLBuild();
         }
 
         [MenuItem(ItchConsts.ItchMenuBase + "Build Release")]
@@ -27,41 +29,37 @@ namespace FattestInc.Builds {
 
         [MenuItem(ItchConsts.ItchMenuBase + "Build Release And Upload")]
         public static void BuildReleaseAndUpload() {
-            BuildRelease();
-            UploadLastReleaseBuild();
+            if (Build(ItchConsts.BuildPathRelease, BuildOptions.None))
+                UploadLastReleaseBuild();
         }
 
         [MenuItem(ItchConsts.ItchMenuBase + "Build Release (No Compression)")]
         public static void BuildReleaseNoCompression() {
-            using (new WebGLCompressionScope(WebGLCompressionFormat.Disabled)) {
-                Build(ItchConsts.BuildPathReleaseNoCompression, BuildOptions.None);
-            }
+            BuildWithoutCompression();
         }
 
         [MenuItem(ItchConsts.ItchMenuBase + "Build Release (No Compression) And Run")]
         public static void BuildAndRunReleaseNoCompression() {
-            BuildReleaseNoCompression();
-            WebGLPythonServer.LaunchLastWebGLBuild();
+            if (BuildWithoutCompression())
+                WebGLPythonServer.LaunchLastWebGLBuild();
         }
 
         [MenuItem(ItchConsts.ItchMenuBase + "Upload last Release")]
         public static void UploadLastReleaseBuild() {
-            if (ItchButlerPrefsProvider.GetButlerExecutable().TryToGetValue(out var butlerPath) == false) {
-                UnityEngine.Debug.LogError("Invalid itch.io butler settings.");
-                ItchButlerPrefsProvider.OpenItchPrefs();
+            if (TryGetButlerSettings(out var butlerPath, out var itchChannel) == false)
+                return;
+
+            var buildPath = ItchConsts.BuildPathRelease;
+            if (File.Exists(Path.Combine(buildPath, "index.html")) == false) {
+                UnityEngine.Debug.LogError($"No release build in {buildPath}. Build it first.");
                 return;
             }
 
-            if (ItchChannelMaybe.TryToGetValue(out var itchChannel) == false) {
-                UnityEngine.Debug.LogError("Invalid itch.io butler settings.");
-                ItchButlerPrefsProvider.OpenItchPrefs();
+            if (TryReadChannelRows(butlerPath, itchChannel, out var rows) == false)
                 return;
-            }
 
-            var currentBuildPath = ItchConsts.BuildPathRelease;
             var version = PlayerSettings.bundleVersion; // TODO get version from build path?
-
-            if (VersionExists(butlerPath, itchChannel, version)) {
+            if (rows.Any(row => row.Version == version)) {
                 bool proceed = EditorUtility.DisplayDialog(
                     "Version Already Exists",
                     $"Version '{version}' already exists on itch.io.\nDo you want to continue and overwrite it?",
@@ -75,151 +73,159 @@ namespace FattestInc.Builds {
                 }
             }
 
-            // Step 3: Upload with version tag
-            var startInfo = new ProcessStartInfo(butlerPath) {
-                Arguments = $"push \"{currentBuildPath}\" {itchChannel} --userversion \"{version}\"",
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
+            RunButler(
+                butlerPath,
+                $"push \"{buildPath}\" {itchChannel} --userversion \"{version}\"",
+                $"Pushed {version} to {itchChannel}. itch.io is processing it now; List Versions shows when it is live."
+            );
+        }
+
+        [MenuItem(ItchConsts.ItchMenuBase + "List Versions")]
+        public static void ListButlerVersions() {
+            if (TryGetButlerSettings(out var butlerPath, out var itchChannel) == false)
+                return;
+            if (TryReadChannelRows(butlerPath, itchChannel, out var rows) == false)
+                return;
+
+            if (rows.Count == 0) {
+                UnityEngine.Debug.Log($"ℹ️ Nothing on {itchChannel} yet.");
+                return;
+            }
+
+            foreach (var row in rows) {
+                string build = row.Build.Replace("√", "").Trim().TrimStart('#');
+                UnityEngine.Debug.Log(
+                    $"🆔 {row.Upload.TrimStart('#')} | 📦 Build: {build} | 📁 Channel: {row.Channel} | 🔖 Version: {row.Version}");
+            }
+        }
+
+        static bool BuildWithoutCompression() {
+            using (new WebGLCompressionScope(WebGLCompressionFormat.Disabled)) {
+                return Build(ItchConsts.BuildPathReleaseNoCompression, BuildOptions.None);
+            }
+        }
+
+        static bool Build(string currentBuildPath, BuildOptions buildOptions) {
+            var scenes = EditorBuildSettings.scenes
+                .Where(s => s.enabled)
+                .Select(s => s.path)
+                .ToArray();
+
+            var report = BuildPipeline.BuildPlayer(scenes, currentBuildPath, BuildTarget.WebGL, buildOptions);
+            if (report.summary.result != BuildResult.Succeeded) {
+                UnityEngine.Debug.LogError($"WebGL build to {currentBuildPath} did not succeed: {report.summary.result}.");
+                return false;
+            }
+
+            UnityEngine.Debug.Log($"Update Build Location [{BuildTarget.WebGL}]: {currentBuildPath}");
+            EditorUserBuildSettings.SetBuildLocation(BuildTarget.WebGL, currentBuildPath);
+            return true;
+        }
+
+        static bool TryGetButlerSettings(out string butlerPath, out string itchChannel) {
+            itchChannel = null;
+            if (ItchButlerPrefsProvider.GetButlerExecutable().TryToGetValue(out butlerPath)
+                && ItchChannelMaybe.TryToGetValue(out itchChannel))
+                return true;
+
+            UnityEngine.Debug.LogError("Invalid itch.io butler settings.");
+            ItchButlerPrefsProvider.OpenItchPrefs();
+            return false;
+        }
+
+        /// <summary>Runs `butler status` and parses its table, one row per channel.</summary>
+        static bool TryReadChannelRows(string butlerPath, string itchChannel, out List<ChannelRow> rows) {
+            rows = new List<ChannelRow>();
+
+            string output;
+            string error;
+            int exitCode;
+            using (var process = Process.Start(CreateButlerStartInfo(butlerPath, $"status {itchChannel}"))) {
+                var errorTask = process.StandardError.ReadToEndAsync();
+                output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                error = errorTask.Result;
+                exitCode = process.ExitCode;
+            }
+
+            if (exitCode != 0) {
+                UnityEngine.Debug.LogError($"butler status {itchChannel} failed (exit code {exitCode}):\n{error}{output}");
+                return false;
+            }
+
+            // | CHANNEL |  UPLOAD   |           BUILD            | VERSION |
+            // | web     | #13604886 | √ #2615012 (from #1348550) | 0.4.0   |
+            using (var reader = new StringReader(output)) {
+                string line;
+                while ((line = reader.ReadLine()) != null) {
+                    if (line.StartsWith("|") == false)
+                        continue;
+
+                    var parts = line.Split('|');
+                    if (parts.Length < 6 || parts[1].Trim() == "CHANNEL")
+                        continue;
+
+                    rows.Add(new ChannelRow {
+                        Channel = parts[1].Trim(),
+                        Upload = parts[2].Trim(),
+                        Build = parts[3].Trim(),
+                        Version = parts[4].Trim()
+                    });
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Runs butler without blocking the Editor, logging its output and then its exit code.</summary>
+        static void RunButler(string butlerPath, string arguments, string successMessage) {
+            var process = new Process {
+                StartInfo = CreateButlerStartInfo(butlerPath, arguments),
+                EnableRaisingEvents = true
             };
 
-            var process = new Process {StartInfo = startInfo};
-            process.OutputDataReceived += (s, e) => UnityEngine.Debug.Log(e.Data);
-            process.ErrorDataReceived += (s, e) => UnityEngine.Debug.LogError(e.Data);
+            // A null line only marks the end of the stream.
+            process.OutputDataReceived += (s, e) => {
+                if (e.Data != null)
+                    UnityEngine.Debug.Log(e.Data);
+            };
+            process.ErrorDataReceived += (s, e) => {
+                if (e.Data != null)
+                    UnityEngine.Debug.LogError(e.Data);
+            };
+            process.Exited += (s, e) => {
+                // Lets the remaining output drain first, so the verdict is logged last.
+                process.WaitForExit();
+                if (process.ExitCode == 0)
+                    UnityEngine.Debug.Log(successMessage);
+                else
+                    UnityEngine.Debug.LogError($"butler failed with exit code {process.ExitCode}: butler {arguments}");
+                process.Dispose();
+            };
 
             process.Start();
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
         }
 
-        static void Build(string currentBuildPath, BuildOptions buildOptions) {
-            var scenes = EditorBuildSettings.scenes
-                .Where(s => s.enabled)
-                .Select(s => s.path)
-                .ToArray();
-
-            BuildPipeline.BuildPlayer(scenes, currentBuildPath, BuildTarget.WebGL, buildOptions);
-            UnityEngine.Debug.Log($"Update Build Location [{BuildTarget.WebGL}]: {currentBuildPath}");
-            EditorUserBuildSettings.SetBuildLocation(BuildTarget.WebGL, currentBuildPath);
-        }
-
-        static bool VersionExists(string butlerPath, string itchChannel, string versionToCheck) {
-            var processStartInfo = new ProcessStartInfo(butlerPath) {
-                Arguments = $"status {itchChannel}",
+        static ProcessStartInfo CreateButlerStartInfo(string butlerPath, string arguments) {
+            return new ProcessStartInfo(butlerPath) {
+                Arguments = arguments,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
+                // butler writes UTF-8 (√, progress bars); the default console code page garbles it.
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
                 CreateNoWindow = true
             };
-
-            var process = new Process {StartInfo = processStartInfo};
-            process.Start();
-
-            var output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-
-            if (output.Contains("nothing on this channel yet")) {
-                UnityEngine.Debug.Log("No previous versions found.");
-                return false;
-            }
-
-            // Search for the VERSION column row
-            using (StringReader reader = new StringReader(output)) {
-                string line;
-                while ((line = reader.ReadLine()) != null) {
-                    // Match lines that contain a version string
-                    if (line.Contains("|") && line.Contains(versionToCheck)) {
-                        // Split by '|' and trim each column
-                        var parts = line.Split('|');
-                        if (parts.Length >= 4) {
-                            string version = parts[3].Trim();
-                            if (version == versionToCheck) {
-                                UnityEngine.Debug.LogWarning($"⚠Version {version} already exists on itch.io.");
-                                return true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // var regex = new Regex(@"\s+\d+\s+\d{4}-\d{2}-\d{2}.*?\s+([^\s]+)");
-            // var matches = regex.Matches(output);
-            //
-            // foreach (Match match in matches) {
-            //     string foundVersion = match.Groups[1].Value.Trim();
-            //     if (foundVersion == versionToCheck) {
-            //         return true;
-            //     }
-            // }
-
-            return false;
         }
 
-        [MenuItem(ItchConsts.ItchMenuBase + "List Versions")]
-        public static void ListButlerVersions() {
-            if (ItchButlerPrefsProvider.GetButlerExecutable().TryToGetValue(out var butlerPath) == false) {
-                UnityEngine.Debug.LogError("Invalid itch.io butler settings.");
-                ItchButlerPrefsProvider.OpenItchPrefs();
-                return;
-            }
-
-            if (ItchChannelMaybe.TryToGetValue(out var itchChannel) == false) {
-                UnityEngine.Debug.LogError("Invalid itch.io butler settings.");
-                ItchButlerPrefsProvider.OpenItchPrefs();
-                return;
-            }
-
-            var psi = new ProcessStartInfo(butlerPath) {
-                Arguments = $"status {itchChannel}",
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-
-            var proc = new Process {StartInfo = psi};
-            proc.Start();
-
-            var output = proc.StandardOutput.ReadToEnd();
-            var error = proc.StandardError.ReadToEnd();
-            proc.WaitForExit();
-
-            if (!string.IsNullOrEmpty(error)) {
-                UnityEngine.Debug.LogError("Butler error:\n" + error);
-                return;
-            }
-
-            UnityEngine.Debug.Log("Butler status output:\n" + output);
-
-            var parsedVersions = new List<string>();
-            using (var reader = new StringReader(output)) {
-                string line;
-
-                while ((line = reader.ReadLine()) != null) {
-                    if (line.StartsWith("|")) {
-                        var parts = line.Split('|');
-                        if (parts.Length >= 5) {
-                            string channel = parts[1].Trim();
-                            string upload = parts[2].Trim().TrimStart('#');
-                            string build = parts[3].Trim().Replace("√", "").TrimStart('#');
-                            string version = parts[4].Trim();
-
-                            parsedVersions.Add(
-                                $"🆔 {upload} | 📦 Build: {build} | 📁 Channel: {channel} | 🔖 Version: {version}");
-                        }
-                    }
-                }
-            }
-
-            // TODO first element is header, probably should also throw this log
-            if (parsedVersions.Count == 0) {
-                UnityEngine.Debug.Log("ℹ️ No versions found or output could not be parsed.");
-            }
-            else {
-                foreach (var v in parsedVersions)
-                    UnityEngine.Debug.Log(v);
-            }
+        class ChannelRow {
+            public string Channel;
+            public string Upload;
+            public string Build;
+            public string Version;
         }
     }
 }
