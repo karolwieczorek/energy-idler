@@ -71,7 +71,7 @@ Feature folders are split into `API` (data, interfaces, helpers, data stores; sa
 
 ## Builds
 
-WebGL builds and itch.io uploads run from the Editor menu defined in `Assets/_Code/Editor/Builds/ItchUploader.cs` (uses `butler`; path configured in the "Itch.io butler" preferences). `WebGLPythonServer` serves local builds.
+WebGL builds and itch.io uploads run from the Editor menu defined in `Assets/_Code/Editor/Builds/ItchUploader.cs` (uses `butler`; path configured in the "Itch.io butler" preferences). `WebGLPythonServer` serves local builds through `Tools/serve-webgl.py`, which adds the `Content-Encoding` header that Brotli/gzip builds need (plain `python -m http.server` does not).
 
 ## Package gotchas
 

@@ -7,6 +7,9 @@ using Debug = UnityEngine.Debug;
 namespace FattestInc.Builds {
     [InitializeOnLoad]
     public class WebGLPythonServer {
+        // Sends .br/.gz files with Content-Encoding, which plain `python -m http.server` does not.
+        const string ServerScriptPath = "Tools/serve-webgl.py";
+
         static Process serverProcess = null;
 
         static WebGLPythonServer() {
@@ -28,13 +31,19 @@ namespace FattestInc.Builds {
                 return;
             }
 
+            string serverScript = Path.GetFullPath(ServerScriptPath);
+            if (!File.Exists(serverScript)) {
+                Debug.LogError($"WebGL server script not found: {serverScript}");
+                return;
+            }
+
             StopServer();
 
             try {
                 serverProcess = new Process {
                     StartInfo = new ProcessStartInfo {
                         FileName = "python",
-                        Arguments = "-m http.server 8080",
+                        Arguments = $"\"{serverScript}\" --port 8080",
                         WorkingDirectory = buildPath,
                         UseShellExecute = false,
                         CreateNoWindow = true, // set to true to hide terminal
